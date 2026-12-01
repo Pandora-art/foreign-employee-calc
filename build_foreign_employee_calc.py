@@ -7,6 +7,7 @@
 """
 
 import math
+import os
 
 from openpyxl import Workbook
 from openpyxl.styles import Font, PatternFill, Alignment, Border, Side
@@ -1280,8 +1281,8 @@ def main():
     wb.calculation.fullCalcOnLoad = True
     wb.calculation.calcMode = "auto"
 
-    out = ("/Users/macbookair/Documents/deepseek-harness/default-workspace/"
-           "Расчёт_иностранный_сотрудник_Индия_2026.xlsx")
+    out = os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                       "Расчёт_иностранный_сотрудник_Индия_2026.xlsx")
     wb.save(out)
     print("saved:", out)
 
