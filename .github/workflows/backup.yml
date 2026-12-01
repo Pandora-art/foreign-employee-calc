@@ -1,0 +1,39 @@
+name: Бэкап
+
+on:
+  schedule:
+    - cron: "0 3 * * 0"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Собрать архив исходников
+        run: |
+          NAME="$(basename "$GITHUB_REPOSITORY")"
+          git archive --format=tar.gz --prefix="$NAME/" -o "backup-src.tar.gz" HEAD
+          ls -lh backup-src.tar.gz
+      - name: Опубликовать бэкап
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="backup-$(date -u +%Y-%m-%d)"
+          gh release delete "$TAG" --yes 2>/dev/null || true
+          gh release create "$TAG" backup-src.tar.gz \
+            --title "Бэкап исходников $TAG" \
+            --notes "Автоматический бэкап исходников от $(date -u '+%d.%m.%Y %H:%M UTC')." \
+            --latest=false
+      - name: Оставить 8 последних бэкапов
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release list --limit 100 --json tagName,createdAt \
+            --jq '[.[] | select(.tagName | startswith("backup-"))] | sort_by(.createdAt) | reverse | .[8:] | .[].tagName' \
+            | while read -r t; do [ -n "$t" ] && gh release delete "$t" --yes --cleanup-tag; done

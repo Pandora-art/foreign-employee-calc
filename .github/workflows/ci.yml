@@ -1,0 +1,27 @@
+name: Проверка
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Зависимости
+        run: pip install openpyxl lxml
+      - name: Пересобрать книгу
+        run: |
+          python3 build_foreign_employee_calc.py
+          ls -lh *.xlsx
+      - name: Пересчитать кэш формул
+        run: |
+          f=$(ls *.xlsx | head -1)
+          python3 recalc_cache.py "$f"
+          ls -lh "$f"
